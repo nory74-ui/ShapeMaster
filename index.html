@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>図形マスター - 平面図形と空間図形を直感的に学ぼう</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'M PLUS Rounded 1c', 'Nunito', sans-serif; background-color: #f8fafc; }
+        .app-container { max-width: 1000px; margin: 0 auto; }
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 20px; width: 20px; border-radius: 50%; background: #3b82f6; cursor: pointer; margin-top: -6px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 8px; cursor: pointer; background: #cbd5e1; border-radius: 4px; }
+        input[type=range]:focus { outline: none; }
+        canvas.canvas-2d { width: 100%; max-width: 500px; aspect-ratio: 1/1; background-color: #ffffff; border-radius: 1rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin: 0 auto; display: block; }
+        .canvas-3d-container { width: 100%; aspect-ratio: 1/1; background-color: #f8fafc; border-radius: 1rem; box-shadow: inset 0 2px 4px 0 rgba(0,0,0,0.06); border: 2px solid #e2e8f0; overflow: hidden; cursor: grab; }
+        .canvas-3d-container:active { cursor: grabbing; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen p-4 md:p-8 overflow-x-hidden">
+
+    <div class="app-container">
+        
+        <!-- ヘッダー -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-700 mb-2 tracking-tight">図形マスター <span class="text-xl text-slate-500 font-medium">平面図形＆空間図形</span></h1>
+            <p class="text-slate-500 font-medium">アニメーションと3Dで、図形の世界を直感的に体験しよう！</p>
+        </header>
+
+        <!-- ホーム画面（メニュー） -->
+        <div id="view-home" class="space-y-6 transition-opacity duration-300">
+            <div class="bg-white p-6 md:p-8 rounded-2xl shadow-lg border border-slate-100">
+                <h2 class="text-xl font-bold mb-6 text-center border-b pb-4 text-slate-600">学習するメニューを選ぼう</h2>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- 平行移動 -->
+                    <button onclick="switchView('translation')" class="group bg-blue-50 hover:bg-blue-100 transition p-5 rounded-xl border-2 border-blue-200 flex flex-col items-center gap-2">
+                        <div class="w-14 h-14 bg-blue-500 rounded-full flex items-center justify-center text-white shadow-md group-hover:scale-110 transition"><svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7" /></svg></div>
+                        <span class="text-lg font-bold text-blue-700">平行移動</span><span class="text-xs text-blue-600 text-center">そのままスライド</span>
+                    </button>
+                    <!-- 回転移動 -->
+                    <button onclick="switchView('rotation')" class="group bg-emerald-50 hover:bg-emerald-100 transition p-5 rounded-xl border-2 border-emerald-200 flex flex-col items-center gap-2">
+                        <div class="w-14 h-14 bg-emerald-500 rounded-full flex items-center justify-center text-white shadow-md group-hover:scale-110 transition"><svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg></div>
+                        <span class="text-lg font-bold text-emerald-700">回転移動</span><span class="text-xs text-emerald-600 text-center">点を中心に回す</span>
+                    </button>
+                    <!-- 対称移動 -->
+                    <button onclick="switchView('reflection')" class="group bg-rose-50 hover:bg-rose-100 transition p-5 rounded-xl border-2 border-rose-200 flex flex-col items-center gap-2">
+                        <div class="w-14 h-14 bg-rose-500 rounded-full flex items-center justify-center text-white shadow-md group-hover:scale-110 transition"><svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg></div>
+                        <span class="text-lg font-bold text-rose-700">対称移動</span><span class="text-xs text-rose-600 text-center">直線を軸に折り返す</span>
+                    </button>
+                    <!-- 空間図形 -->
+                    <button onclick="switchView('3d')" class="group bg-purple-50 hover:bg-purple-100 transition p-5 rounded-xl border-2 border-purple-200 flex flex-col items-center gap-2">
+                        <div class="w-14 h-14 bg-purple-500 rounded-full flex items-center justify-center text-white shadow-md group-hover:scale-110 transition"><svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg></div>
+                        <span class="text-lg font-bold text-purple-700">空間図形の観察</span><span class="text-xs text-purple-600 text-center">色々な角度から見る</span>
+                    </button>
+                    <!-- 展開図 -->
+                    <button onclick="switchView('net')" class="group bg-amber-50 hover:bg-amber-100 transition p-5 rounded-xl border-2 border-amber-200 flex flex-col items-center gap-2">
+                        <div class="w-14 h-14 bg-amber-500 rounded-full flex items-center justify-center text-white shadow-md group-hover:scale-110 transition"><svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg></div>
+                        <span class="text-lg font-bold text-amber-700">展開図シミュレーター</span><span class="text-xs text-amber-600 text-center">組み立てを体験</span>
+                    </button>
+                    <!-- 回転体 -->
+                    <button onclick="switchView('revolution')" class="group bg-cyan-50 hover:bg-cyan-100 transition p-5 rounded-xl border-2 border-cyan-200 flex flex-col items-center gap-2">
+                        <div class="w-14 h-14 bg-cyan-500 rounded-full flex items-center justify-center text-white shadow-md group-hover:scale-110 transition"><svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></div>
+                        <span class="text-lg font-bold text-cyan-700">回転体シミュレーター</span><span class="text-xs text-cyan-600 text-center">図形を高速回転！</span>
+                    </button>
+                    <!-- 投影図 -->
+                    <button onclick="switchView('projection')" class="group bg-indigo-50 hover:bg-indigo-100 transition p-5 rounded-xl border-2 border-indigo-200 flex flex-col items-center gap-2 lg:col-start-2">
+                        <div class="w-14 h-14 bg-indigo-500 rounded-full flex items-center justify-center text-white shadow-md group-hover:scale-110 transition"><svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg></div>
+                        <span class="text-lg font-bold text-indigo-700">投影図の観察</span><span class="text-xs text-indigo-600 text-center">真正面・真上から見る</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- === 各ビューのコンテナ === -->
+        <!-- 平行移動 -->
+        <div id="view-translation" class="hidden space-y-4">
+            <div class="flex justify-between items-center"><h2 class="text-2xl font-bold text-blue-600">平行移動</h2><button onclick="switchView('home')" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg font-bold text-sm">戻る</button></div>
+            <div class="bg-white p-6 rounded-2xl shadow-lg border flex flex-col md:flex-row gap-6">
+                <div class="w-full md:w-1/2 flex flex-col gap-4">
+                    <p class="text-sm bg-blue-50 p-3 rounded-lg border-blue-100 border text-blue-800">一定の方向へ、一定の距離だけずらす移動です。対応する点を結ぶ線分は、<strong>すべて平行で長さが等しく</strong>なります。</p>
+                    <div><label class="flex justify-between font-bold text-sm"><span>横(x軸)</span><span id="trans-x-val" class="text-blue-600">+100</span></label><input type="range" id="trans-x" min="-200" max="200" value="100"></div>
+                    <div><label class="flex justify-between font-bold text-sm"><span>縦(y軸)</span><span id="trans-y-val" class="text-blue-600">+50</span></label><input type="range" id="trans-y" min="-200" max="200" value="50"></div>
+                </div>
+                <div class="w-full md:w-1/2"><canvas id="canvas-translation" class="canvas-2d" width="600" height="600"></canvas></div>
+            </div>
+        </div>
+
+        <!-- 回転移動 -->
+        <div id="view-rotation" class="hidden space-y-4">
+            <div class="flex justify-between items-center"><h2 class="text-2xl font-bold text-emerald-600">回転移動</h2><button onclick="switchView('home')" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg font-bold text-sm">戻る</button></div>
+            <div class="bg-white p-6 rounded-2xl shadow-lg border flex flex-col md:flex-row gap-6">
+                <div class="w-full md:w-1/2 flex flex-col gap-4">
+                    <p class="text-sm bg-emerald-50 p-3 rounded-lg border-emerald-100 border text-emerald-800">1つの点（回転の中心）のまわりに、一定の角度だけ回す移動です。対応する点は、<strong>中心からの距離が等しく</strong>なります。</p>
+                    <div><label class="flex justify-between font-bold text-sm"><span>回転の角度</span><span id="rot-angle-val" class="text-emerald-600">90°</span></label><style>#rot-angle::-webkit-slider-thumb{background:#10b981;}</style><input type="range" id="rot-angle" min="0" max="360" value="90"></div>
+                </div>
+                <div class="w-full md:w-1/2"><canvas id="canvas-rotation" class="canvas-2d" width="600" height="600"></canvas></div>
+            </div>
+        </div>
+
+        <!-- 対称移動 -->
+        <div id="view-reflection" class="hidden space-y-4">
+            <div class="flex justify-between items-center"><h2 class="text-2xl font-bold text-rose-600">対称移動</h2><button onclick="switchView('home')" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg font-bold text-sm">戻る</button></div>
+            <div class="bg-white p-6 rounded-2xl shadow-lg border flex flex-col md:flex-row gap-6">
+                <div class="w-full md:w-1/2 flex flex-col gap-4">
+                    <p class="text-sm bg-rose-50 p-3 rounded-lg border-rose-100 border text-rose-800">1つの直線（対称の軸）を折り目として折り返す移動です。対応する点を結ぶ線分は、<strong>対称の軸と垂直に交わり、軸によって2等分</strong>されます。</p>
+                    <div><label class="flex justify-between font-bold text-sm"><span>対称の軸の傾き</span><span id="ref-angle-val" class="text-rose-600">45°</span></label><style>#ref-angle::-webkit-slider-thumb{background:#f43f5e;}</style><input type="range" id="ref-angle" min="0" max="180" value="45"></div>
+                </div>
+                <div class="w-full md:w-1/2"><canvas id="canvas-reflection" class="canvas-2d" width="600" height="600"></canvas></div>
+            </div>
+        </div>
+
+        <!-- 空間図形の観察 -->
+        <div id="view-3d" class="hidden space-y-4">
+            <div class="flex justify-between items-center"><h2 class="text-2xl font-bold text-purple-600">空間図形の観察</h2><button onclick="switchView('home')" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg font-bold text-sm">戻る</button></div>
+            <div class="bg-white p-6 rounded-2xl shadow-lg border">
+                <div class="flex flex-wrap gap-2 justify-center mb-4">
+                    <button id="btn-shape-cylinder" onclick="showShape('cylinder')" class="px-4 py-1.5 border-2 border-purple-500 rounded-full font-bold bg-purple-500 text-white">円柱</button>
+                    <button id="btn-shape-cone" onclick="showShape('cone')" class="px-4 py-1.5 border-2 border-purple-500 rounded-full font-bold bg-white text-purple-600">円錐</button>
+                    <button id="btn-shape-sphere" onclick="showShape('sphere')" class="px-4 py-1.5 border-2 border-purple-500 rounded-full font-bold bg-white text-purple-600">球</button>
+                    <button id="btn-shape-poly" onclick="showShape('poly')" class="px-4 py-1.5 border-2 border-purple-500 rounded-full font-bold bg-white text-purple-600">正多面体</button>
+                </div>
+                <div id="container-3d" class="canvas-3d-container max-w-[600px] mx-auto"></div>
+                <p class="text-center text-sm text-slate-500 mt-2">画面をドラッグ（スマホはスワイプ）して回転できます</p>
+            </div>
+        </div>
+
+        <!-- 展開図シミュレーター -->
+        <div id="view-net" class="hidden space-y-4">
+            <div class="flex justify-between items-center"><h2 class="text-2xl font-bold text-amber-600">展開図シミュレーター（立方体）</h2><button onclick="switchView('home')" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg font-bold text-sm">戻る</button></div>
+            <div class="bg-white p-6 rounded-2xl shadow-lg border">
+                <div class="max-w-[600px] mx-auto mb-4 bg-slate-50 p-4 rounded-xl border">
+                    <label class="flex justify-between font-bold text-sm mb-1 text-amber-700"><span>組み立てる</span><span id="net-slider-val">0%</span></label>
+                    <style>#net-slider::-webkit-slider-thumb{background:#f59e0b;}</style><input type="range" id="net-slider" min="0" max="100" value="0">
+                </div>
+                <div id="container-net" class="canvas-3d-container max-w-[600px] mx-auto"></div>
+                <p class="text-center text-sm text-slate-500 mt-2">対向する面は同系色です。ドラッグで視点を変えられます。</p>
+            </div>
+        </div>
+
+        <!-- 回転体シミュレーター -->
+        <div id="view-revolution" class="hidden space-y-4">
+            <div class="flex justify-between items-center"><h2 class="text-2xl font-bold text-cyan-600">回転体シミュレーター</h2><button onclick="switchView('home')" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg font-bold text-sm">戻る</button></div>
+            <div class="bg-white p-6 rounded-2xl shadow-lg border flex flex-col items-center gap-4">
+                <p class="text-sm bg-cyan-50 p-3 rounded-lg border-cyan-100 border text-cyan-800 w-full">直線を軸として平面図形を1回転させると、どのような立体ができるか観察しましょう。</p>
+                <div class="flex gap-2">
+                    <button id="btn-rev-rect" onclick="showRevShape('rect')" class="px-4 py-1.5 border-2 border-cyan-500 rounded-full font-bold bg-cyan-500 text-white">長方形</button>
+                    <button id="btn-rev-tri" onclick="showRevShape('tri')" class="px-4 py-1.5 border-2 border-cyan-500 rounded-full font-bold bg-white text-cyan-600">直角三角形</button>
+                    <button id="btn-rev-semi" onclick="showRevShape('semi')" class="px-4 py-1.5 border-2 border-cyan-500 rounded-full font-bold bg-white text-cyan-600">半円</button>
+                </div>
+                
+                <div class="w-full flex flex-col md:flex-row gap-4 max-w-[900px]">
+                    <div class="w-full md:w-1/2 relative">
+                        <span class="absolute top-2 left-2 bg-white/80 px-2 py-1 rounded text-xs font-bold text-slate-600 z-10 border">元の図形 (2D)</span>
+                        <canvas id="canvas-rev-2d" class="canvas-2d" width="400" height="400"></canvas>
+                    </div>
+                    <div class="w-full md:w-1/2 relative flex flex-col gap-2">
+                        <span class="absolute top-2 left-2 bg-white/80 px-2 py-1 rounded text-xs font-bold text-slate-600 z-10 border">できた立体 (3D)</span>
+                        <div id="container-rev-3d" class="canvas-3d-container w-full h-full min-h-[300px]"></div>
+                        <button onclick="startRevolution()" class="w-full py-3 bg-cyan-500 hover:bg-cyan-600 text-white font-bold rounded-xl shadow-md transition-colors text-lg flex justify-center items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                            回転！
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 投影図の観察 -->
+        <div id="view-projection" class="hidden space-y-4">
+            <div class="flex justify-between items-center"><h2 class="text-2xl font-bold text-indigo-600">投影図の観察</h2><button onclick="switchView('home')" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg font-bold text-sm">戻る</button></div>
+            <div class="bg-white p-6 rounded-2xl shadow-lg border">
+                <p class="text-sm bg-indigo-50 p-3 rounded-lg border-indigo-100 border text-indigo-800 mb-4">立体を「真正面（立面図）」や「真上（平面図）」から見ると、どんな平面図形に見えるか確認しましょう。</p>
+                
+                <div class="flex flex-col md:flex-row gap-4 items-start max-w-[800px] mx-auto">
+                    <div class="w-full md:w-1/3 flex flex-col gap-4">
+                        <div class="bg-slate-50 p-4 rounded-xl border">
+                            <div class="text-sm font-bold text-slate-500 mb-2">1. 立体を選ぶ</div>
+                            <div class="flex flex-col gap-2">
+                                <button id="btn-proj-cyl" onclick="showProjShape('cyl')" class="py-2 border-2 border-indigo-500 rounded-lg font-bold bg-indigo-500 text-white">円柱</button>
+                                <button id="btn-proj-cone" onclick="showProjShape('cone')" class="py-2 border-2 border-indigo-500 rounded-lg font-bold bg-white text-indigo-600">円錐</button>
+                                <button id="btn-proj-pyr" onclick="showProjShape('pyr')" class="py-2 border-2 border-indigo-500 rounded-lg font-bold bg-white text-indigo-600">正四角錐</button>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 p-4 rounded-xl border">
+                            <div class="text-sm font-bold text-slate-500 mb-2">2. 見る方向を変える</div>
+                            <div class="flex flex-col gap-2">
+                                <button onclick="moveProjCamera('front')" class="py-2 bg-slate-200 hover:bg-slate-300 rounded-lg font-bold text-slate-700">真正面から（立面図）</button>
+                                <button onclick="moveProjCamera('top')" class="py-2 bg-slate-200 hover:bg-slate-300 rounded-lg font-bold text-slate-700">真上から（平面図）</button>
+                                <button onclick="moveProjCamera('iso')" class="py-2 bg-indigo-100 hover:bg-indigo-200 rounded-lg font-bold text-indigo-800 border border-indigo-200">斜めから（見取り図）</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="w-full md:w-2/3">
+                        <div id="container-proj-3d" class="canvas-3d-container w-full h-full min-h-[400px] pointer-events-none"></div>
+                        <p class="text-center text-xs text-slate-400 mt-2">※理解しやすくするためパース（遠近感）を弱めて表示しています</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // === 共通・ユーティリティ ===
+        const views = ['home', 'translation', 'rotation', 'reflection', '3d', 'net', 'revolution', 'projection'];
+        
+        let initialized = { '3d': false, 'net': false, 'revolution': false, 'projection': false };
+
+        function switchView(viewId) {
+            views.forEach(v => document.getElementById(`view-${v}`).classList.add('hidden'));
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
+            
+            // 2D Canvas更新
+            if (viewId === 'translation') updateTranslation();
+            if (viewId === 'rotation') updateRotation();
+            if (viewId === 'reflection') updateReflection();
+            
+            // 3D系の遅延初期化（コンテナサイズ確保のため）
+            if (['3d', 'net', 'revolution', 'projection'].includes(viewId)) {
+                setTimeout(() => {
+                    if (!initialized[viewId]) {
+                        if (viewId === '3d') init3D();
+                        if (viewId === 'net') initNet();
+                        if (viewId === 'revolution') initRevolution();
+                        if (viewId === 'projection') initProjection();
+                        initialized[viewId] = true;
+                    }
+                    window.dispatchEvent(new Event('resize'));
+                }, 50);
+            }
+        }
+
+        // Three.jsのリサイズ共通関数
+        function resize3D(containerId, renderer, camera, viewId) {
+            const container = document.getElementById(containerId);
+            const view = document.getElementById(viewId);
+            if (container && renderer && camera && view && !view.classList.contains('hidden')) {
+                renderer.setSize(container.clientWidth, container.clientHeight);
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if(initialized['3d']) resize3D('container-3d', renderer3D, camera3D, 'view-3d');
+            if(initialized['net']) resize3D('container-net', rendererNet, cameraNet, 'view-net');
+            if(initialized['revolution']) resize3D('container-rev-3d', rendererRev, cameraRev, 'view-revolution');
+            if(initialized['projection']) resize3D('container-proj-3d', rendererProj, cameraProj, 'view-projection');
+        });
+
+        // 2D Canvas共通関数
+        const baseTriangle = [{ id: 'A', x: 20, y: 30 }, { id: 'B', x: 120, y: 50 }, { id: 'C', x: 60, y: 140 }];
+        const c2d = { grid: '#e2e8f0', axis: '#94a3b8', baseLine: '#64748b', baseFill: 'rgba(100,116,139,0.1)', path: '#cbd5e1' };
+
+        function setupCanvas(ctx, canvas) {
+            ctx.resetTransform(); ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.translate(canvas.width / 2, canvas.height / 2); ctx.scale(1, -1);
+        }
+        function drawGrid(ctx, canvas) {
+            const w = canvas.width / 2, h = canvas.height / 2;
+            ctx.lineWidth = 1; ctx.strokeStyle = c2d.grid;
+            for (let x = -w; x <= w; x += 50) { ctx.beginPath(); ctx.moveTo(x, -h); ctx.lineTo(x, h); ctx.stroke(); }
+            for (let y = -h; y <= h; y += 50) { ctx.beginPath(); ctx.moveTo(-w, y); ctx.lineTo(w, y); ctx.stroke(); }
+            ctx.lineWidth = 2; ctx.strokeStyle = c2d.axis;
+            ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(w, 0); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(0, h); ctx.stroke();
+            drawLabel(ctx, "O", -15, -15, c2d.axis);
+        }
+        function drawLabel(ctx, text, x, y, color = '#333', align='left') {
+            ctx.save(); ctx.translate(x, y); ctx.scale(1, -1);
+            ctx.fillStyle = color; ctx.font = "bold 16px 'Nunito', sans-serif"; ctx.textAlign=align;
+            ctx.fillText(text, 5, -5); ctx.restore();
+        }
+        function drawTriangle(ctx, points, lineColor, fillColor, isPrime = false) {
+            ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y); ctx.lineTo(points[1].x, points[1].y); ctx.lineTo(points[2].x, points[2].y); ctx.closePath();
+            ctx.fillStyle = fillColor; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = lineColor; ctx.stroke();
+            points.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fillStyle = lineColor; ctx.fill(); drawLabel(ctx, isPrime ? p.id+"'" : p.id, p.x, p.y, lineColor); });
+        }
+
+
+        // === モード1: 平行移動 ===
+        const transCtx = document.getElementById('canvas-translation').getContext('2d');
+        function updateTranslation() {
+            const dx = parseInt(document.getElementById('trans-x').value), dy = parseInt(document.getElementById('trans-y').value);
+            document.getElementById('trans-x-val').innerText = (dx>0?'+':'')+dx; document.getElementById('trans-y-val').innerText = (dy>0?'+':'')+dy;
+            setupCanvas(transCtx, transCtx.canvas); drawGrid(transCtx, transCtx.canvas);
+            const moved = baseTriangle.map(p => ({ id: p.id, x: p.x + dx, y: p.y + dy }));
+            transCtx.lineWidth=2; transCtx.strokeStyle=c2d.path; transCtx.setLineDash([5, 5]);
+            baseTriangle.forEach((p, i) => { transCtx.beginPath(); transCtx.moveTo(p.x, p.y); transCtx.lineTo(moved[i].x, moved[i].y); transCtx.stroke(); });
+            transCtx.setLineDash([]);
+            drawTriangle(transCtx, baseTriangle, c2d.baseLine, c2d.baseFill); drawTriangle(transCtx, moved, '#3b82f6', 'rgba(59,130,246,0.2)', true);
+        }
+        document.getElementById('trans-x').addEventListener('input', updateTranslation); document.getElementById('trans-y').addEventListener('input', updateTranslation);
+
+        // === モード2: 回転移動 ===
+        const rotCtx = document.getElementById('canvas-rotation').getContext('2d');
+        function updateRotation() {
+            const deg = parseInt(document.getElementById('rot-angle').value), rad = deg * Math.PI / 180;
+            document.getElementById('rot-angle-val').innerText = deg + '°';
+            setupCanvas(rotCtx, rotCtx.canvas); drawGrid(rotCtx, rotCtx.canvas);
+            rotCtx.beginPath(); rotCtx.arc(0,0,6,0,Math.PI*2); rotCtx.fillStyle='#10b981'; rotCtx.fill();
+            const moved = baseTriangle.map(p => ({ id: p.id, x: p.x*Math.cos(rad)-p.y*Math.sin(rad), y: p.x*Math.sin(rad)+p.y*Math.cos(rad) }));
+            rotCtx.lineWidth=1.5; rotCtx.setLineDash([4,4]);
+            baseTriangle.forEach((p, i) => {
+                rotCtx.strokeStyle='#e2e8f0'; rotCtx.beginPath(); rotCtx.moveTo(0,0); rotCtx.lineTo(p.x,p.y); rotCtx.stroke(); rotCtx.beginPath(); rotCtx.moveTo(0,0); rotCtx.lineTo(moved[i].x,moved[i].y); rotCtx.stroke();
+                rotCtx.strokeStyle=c2d.path; rotCtx.beginPath(); rotCtx.arc(0,0,Math.hypot(p.x,p.y),Math.atan2(p.y,p.x),Math.atan2(p.y,p.x)+rad,false); rotCtx.stroke();
+            });
+            rotCtx.setLineDash([]);
+            drawTriangle(rotCtx, baseTriangle, c2d.baseLine, c2d.baseFill); drawTriangle(rotCtx, moved, '#10b981', 'rgba(16,185,129,0.2)', true);
+        }
+        document.getElementById('rot-angle').addEventListener('input', updateRotation);
+
+        // === モード3: 対称移動 ===
+        const refCtx = document.getElementById('canvas-reflection').getContext('2d');
+        function updateReflection() {
+            const rad = parseInt(document.getElementById('ref-angle').value) * Math.PI / 180;
+            document.getElementById('ref-angle-val').innerText = document.getElementById('ref-angle').value + '°';
+            setupCanvas(refCtx, refCtx.canvas); drawGrid(refCtx, refCtx.canvas);
+            const p1 = { x: Math.cos(rad)*400, y: Math.sin(rad)*400 }, p2 = { x: Math.cos(rad)*-400, y: Math.sin(rad)*-400 };
+            refCtx.lineWidth=3; refCtx.strokeStyle='#f43f5e'; refCtx.beginPath(); refCtx.moveTo(p2.x,p2.y); refCtx.lineTo(p1.x,p1.y); refCtx.stroke(); drawLabel(refCtx, "軸 l", p1.x*0.7, p1.y*0.7, '#f43f5e');
+            const moved = baseTriangle.map(p => ({ id: p.id, x: p.x*Math.cos(2*rad)+p.y*Math.sin(2*rad), y: p.x*Math.sin(2*rad)-p.y*Math.cos(2*rad) }));
+            refCtx.lineWidth=2; refCtx.strokeStyle=c2d.path; refCtx.setLineDash([5,5]);
+            baseTriangle.forEach((p, i) => {
+                refCtx.beginPath(); refCtx.moveTo(p.x,p.y); refCtx.lineTo(moved[i].x,moved[i].y); refCtx.stroke();
+                refCtx.beginPath(); refCtx.arc((p.x+moved[i].x)/2, (p.y+moved[i].y)/2, 3, 0, Math.PI*2); refCtx.fillStyle='#f43f5e'; refCtx.fill();
+            });
+            refCtx.setLineDash([]);
+            drawTriangle(refCtx, baseTriangle, c2d.baseLine, c2d.baseFill); drawTriangle(refCtx, moved, '#f43f5e', 'rgba(244,63,94,0.2)', true);
+        }
+        document.getElementById('ref-angle').addEventListener('input', updateReflection);
+
+
+        // === モード4: 空間図形の観察 ===
+        let scene3D, camera3D, renderer3D, shapeGroup3D;
+        function init3D() {
+            const container = document.getElementById('container-3d');
+            scene3D = new THREE.Scene(); camera3D = new THREE.PerspectiveCamera(45, 1, 0.1, 100); camera3D.position.z = 6;
+            renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            container.appendChild(renderer3D.domElement);
+            scene3D.add(new THREE.AmbientLight(0xffffff, 0.7)); const dl = new THREE.DirectionalLight(0xffffff, 0.6); dl.position.set(10,20,15); scene3D.add(dl);
+            shapeGroup3D = new THREE.Group(); scene3D.add(shapeGroup3D);
+            setupDrag(renderer3D.domElement, shapeGroup3D);
+            showShape('cylinder'); animate3D();
+        }
+        function showShape(type) {
+            shapeGroup3D.clear(); shapeGroup3D.rotation.set(0.4, 0.5, 0);
+            let geo;
+            if(type==='cylinder') geo=new THREE.CylinderGeometry(1.2,1.2,2.5,32);
+            if(type==='cone') geo=new THREE.ConeGeometry(1.5,2.5,32);
+            if(type==='sphere') geo=new THREE.SphereGeometry(1.5,32,32);
+            if(type==='poly') geo=new THREE.IcosahedronGeometry(1.5);
+            shapeGroup3D.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color:0xc084fc, transparent:true, opacity:0.6, side:THREE.DoubleSide })));
+            shapeGroup3D.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 15), new THREE.LineBasicMaterial({ color:0x581c87, linewidth:2 })));
+            ['cylinder','cone','sphere','poly'].forEach(t => {
+                document.getElementById('btn-shape-'+t).className = t===type ? "px-4 py-1.5 border-2 border-purple-500 rounded-full font-bold bg-purple-500 text-white" : "px-4 py-1.5 border-2 border-purple-500 rounded-full font-bold bg-white text-purple-600";
+            });
+        }
+        function animate3D() { requestAnimationFrame(animate3D); if(!document.getElementById('view-3d').classList.contains('hidden')) renderer3D.render(scene3D, camera3D); }
+
+        
+        // === モード5: 展開図シミュレーター ===
+        let sceneNet, cameraNet, rendererNet, netRoot, pivots = [];
+        function initNet() {
+            const container = document.getElementById('container-net');
+            sceneNet = new THREE.Scene(); cameraNet = new THREE.PerspectiveCamera(45, 1, 0.1, 100); cameraNet.position.set(0,-6,9); cameraNet.lookAt(0,0,0);
+            rendererNet = new THREE.WebGLRenderer({ antialias: true, alpha:true }); container.appendChild(rendererNet.domElement);
+            sceneNet.add(new THREE.AmbientLight(0xffffff, 0.8)); const dl = new THREE.DirectionalLight(0xffffff, 0.5); dl.position.set(5,10,15); sceneNet.add(dl);
+            netRoot = new THREE.Group(); sceneNet.add(netRoot); netRoot.rotation.set(0.5, 0.4, 0);
+            setupDrag(rendererNet.domElement, netRoot);
+            
+            const r=1; const colors = [0xcbd5e1, 0x93c5fd, 0x3b82f6, 0x6ee7b7, 0x10b981, 0x64748b];
+            function face(col) {
+                const m = new THREE.Mesh(new THREE.PlaneGeometry(2,2), new THREE.MeshStandardMaterial({color:col, side:THREE.DoubleSide, transparent:true, opacity:0.85}));
+                m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({color:0x334155}))); return m;
+            }
+            const base = face(colors[0]); netRoot.add(base); base.rotation.x = -Math.PI/2;
+            
+            function addPivot(parent, px, py, faceCol) {
+                const p = new THREE.Group(); p.position.set(px, py, 0); parent.add(p);
+                const f = face(faceCol); f.position.set(px, py, 0); p.add(f); return p;
+            }
+            pivots = [
+                addPivot(base, r, 0, colors[1]), addPivot(base, -r, 0, colors[2]),
+                addPivot(base, 0, r, colors[3]), addPivot(base, 0, -r, colors[4])
+            ];
+            pivots.push(addPivot(pivots[3].children[0], 0, -r, colors[5])); // Front is attached to Bottom
+            
+            document.getElementById('net-slider').addEventListener('input', (e) => {
+                const a = (e.target.value/100)*(Math.PI/2); document.getElementById('net-slider-val').innerText = e.target.value+'%';
+                pivots[0].rotation.y = -a; pivots[1].rotation.y = a; pivots[2].rotation.x = a; pivots[3].rotation.x = -a; pivots[4].rotation.x = -a;
+            });
+            animateNet();
+        }
+        function animateNet() { requestAnimationFrame(animateNet); if(!document.getElementById('view-net').classList.contains('hidden')) rendererNet.render(sceneNet, cameraNet); }
+
+
+        // === モード6: 回転体シミュレーター ===
+        const rev2dCtx = document.getElementById('canvas-rev-2d').getContext('2d');
+        let sceneRev, cameraRev, rendererRev, revGroup;
+        let currentRevType = 'rect', revState = 0; // 0:stop, >0:animating
+        let revMesh2D, revMeshSolid;
+
+        function initRevolution() {
+            const container = document.getElementById('container-rev-3d');
+            sceneRev = new THREE.Scene(); cameraRev = new THREE.PerspectiveCamera(40, 1, 0.1, 100); cameraRev.position.set(0, 3, 10); cameraRev.lookAt(0,0,0);
+            rendererRev = new THREE.WebGLRenderer({ antialias: true, alpha:true }); container.appendChild(rendererRev.domElement);
+            sceneRev.add(new THREE.AmbientLight(0xffffff, 0.9)); const dl = new THREE.DirectionalLight(0xffffff, 0.5); dl.position.set(5,10,5); sceneRev.add(dl);
+            revGroup = new THREE.Group(); sceneRev.add(revGroup);
+            setupDrag(rendererRev.domElement, revGroup);
+            showRevShape('rect'); animateRev();
+        }
+
+        function showRevShape(type) {
+            currentRevType = type; revState = 0;
+            // 2D Draw
+            setupCanvas(rev2dCtx, rev2dCtx.canvas); drawGrid(rev2dCtx, rev2dCtx.canvas);
+            rev2dCtx.lineWidth=3; rev2dCtx.strokeStyle='#ef4444'; rev2dCtx.beginPath(); rev2dCtx.moveTo(0,-200); rev2dCtx.lineTo(0,200); rev2dCtx.stroke(); drawLabel(rev2dCtx, "軸 l", -15, 170, '#ef4444', 'right');
+            rev2dCtx.fillStyle='rgba(6,182,212,0.5)'; rev2dCtx.strokeStyle='#0891b2'; rev2dCtx.lineWidth=2; rev2dCtx.beginPath();
+            if(type==='rect') { rev2dCtx.rect(0, -100, 100, 200); }
+            else if(type==='tri') { rev2dCtx.moveTo(0,100); rev2dCtx.lineTo(100,-100); rev2dCtx.lineTo(0,-100); rev2dCtx.closePath(); }
+            else if(type==='semi') { rev2dCtx.arc(0,0,100,-Math.PI/2,Math.PI/2,false); rev2dCtx.closePath(); }
+            rev2dCtx.fill(); rev2dCtx.stroke();
+
+            // 3D Build
+            revGroup.clear(); revGroup.rotation.set(0.2, 0, 0); // Reset angle
+            const axisLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,-3,0), new THREE.Vector3(0,3,0)]), new THREE.LineBasicMaterial({color:0xef4444, linewidth:3}));
+            revGroup.add(axisLine);
+
+            let shape = new THREE.Shape(), geoSolid;
+            if(type==='rect') {
+                shape.moveTo(0,1.5); shape.lineTo(1.5,1.5); shape.lineTo(1.5,-1.5); shape.lineTo(0,-1.5); shape.lineTo(0,1.5);
+                geoSolid = new THREE.CylinderGeometry(1.5, 1.5, 3, 32);
+            } else if(type==='tri') {
+                shape.moveTo(0,1.5); shape.lineTo(1.5,-1.5); shape.lineTo(0,-1.5); shape.lineTo(0,1.5);
+                geoSolid = new THREE.ConeGeometry(1.5, 3, 32);
+            } else if(type==='semi') {
+                shape.moveTo(0,1.5); shape.absarc(0,0,1.5,Math.PI/2,-Math.PI/2,true); shape.lineTo(0,1.5);
+                geoSolid = new THREE.SphereGeometry(1.5, 32, 32);
+            }
+            
+            revMesh2D = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({color:0x06b6d4, side:THREE.DoubleSide, transparent:true, opacity:0.8}));
+            revMeshSolid = new THREE.Mesh(geoSolid, new THREE.MeshStandardMaterial({color:0xa5f3fc, transparent:true, opacity:0, roughness:0.2, side:THREE.DoubleSide}));
+            revMeshSolid.add(new THREE.LineSegments(new THREE.EdgesGeometry(geoSolid, 15), new THREE.LineBasicMaterial({color:0x0891b2, transparent:true, opacity:0.3})));
+            
+            revGroup.add(revMesh2D); revGroup.add(revMeshSolid);
+            
+            ['rect','tri','semi'].forEach(t => {
+                document.getElementById('btn-rev-'+t).className = t===type ? "px-4 py-1.5 border-2 border-cyan-500 rounded-full font-bold bg-cyan-500 text-white" : "px-4 py-1.5 border-2 border-cyan-500 rounded-full font-bold bg-white text-cyan-600";
+            });
+        }
+
+        function startRevolution() { revState = 1; }
+
+        function animateRev() {
+            requestAnimationFrame(animateRev);
+            if(!document.getElementById('view-revolution').classList.contains('hidden')) {
+                if(revState > 0) {
+                    revMesh2D.rotation.y += 0.4; // 高速回転
+                    if(revState < 120) {
+                        revState++;
+                        revMeshSolid.material.opacity = (revState/120) * 0.8; // 徐々に実体化
+                    }
+                }
+                rendererRev.render(sceneRev, cameraRev);
+            }
+        }
+
+
+        // === モード7: 投影図の観察 ===
+        let sceneProj, cameraProj, rendererProj, projGroup;
+        let projTargetCamPos = new THREE.Vector3(15, 12, 15);
+        
+        function initProjection() {
+            const container = document.getElementById('container-proj-3d');
+            sceneProj = new THREE.Scene();
+            // パースを弱めるために望遠（fov=20）にする
+            cameraProj = new THREE.PerspectiveCamera(20, 1, 0.1, 100); cameraProj.position.copy(projTargetCamPos);
+            rendererProj = new THREE.WebGLRenderer({ antialias: true, alpha:true }); container.appendChild(rendererProj.domElement);
+            sceneProj.add(new THREE.AmbientLight(0xffffff, 0.8)); const dl = new THREE.DirectionalLight(0xffffff, 0.5); dl.position.set(10,20,10); sceneProj.add(dl);
+            projGroup = new THREE.Group(); sceneProj.add(projGroup);
+            
+            // 地面（基準面）
+            const gridHelper = new THREE.GridHelper(10, 10, 0xcbd5e1, 0xe2e8f0);
+            gridHelper.position.y = -1.5; sceneProj.add(gridHelper);
+
+            showProjShape('cyl'); animateProj();
+        }
+
+        function showProjShape(type) {
+            projGroup.clear();
+            let geo, rotY=0;
+            if(type==='cyl') geo = new THREE.CylinderGeometry(1.5, 1.5, 3, 32);
+            if(type==='cone') geo = new THREE.ConeGeometry(1.5, 3, 32);
+            if(type==='pyr') { geo = new THREE.CylinderGeometry(0, 1.8, 3, 4); rotY = Math.PI/4; } // 四角錐
+            
+            const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:0x818cf8, roughness:0.4, flatShading: type==='pyr'}));
+            mesh.rotation.y = rotY;
+            mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 10), new THREE.LineBasicMaterial({color:0x3730a3, linewidth:2})));
+            projGroup.add(mesh);
+
+            ['cyl','cone','pyr'].forEach(t => {
+                document.getElementById('btn-proj-'+t).className = t===type ? "py-2 border-2 border-indigo-500 rounded-lg font-bold bg-indigo-500 text-white" : "py-2 border-2 border-indigo-500 rounded-lg font-bold bg-white text-indigo-600";
+            });
+        }
+
+        function moveProjCamera(view) {
+            if(view==='front') projTargetCamPos.set(0, 0, 25);     // 真正面（立面図）
+            else if(view==='top') projTargetCamPos.set(0, 25, 0.001); // 真上（平面図）※フリップ防止でzをわずかにずらす
+            else if(view==='iso') projTargetCamPos.set(15, 12, 15); // 斜め
+        }
+
+        function animateProj() {
+            requestAnimationFrame(animateProj);
+            if(!document.getElementById('view-projection').classList.contains('hidden')) {
+                // カメラの滑らかな移動
+                cameraProj.position.lerp(projTargetCamPos, 0.05);
+                cameraProj.lookAt(0, 0, 0);
+                rendererProj.render(sceneProj, cameraProj);
+            }
+        }
+
+        // --- Three.js マウスドラッグ共通処理 ---
+        function setupDrag(element, group) {
+            let isDrag=false, prev={x:0, y:0};
+            element.addEventListener('mousedown', e => { isDrag=true; prev={x:e.clientX, y:e.clientY}; });
+            element.addEventListener('mousemove', e => { if(!isDrag)return; group.rotation.y+=(e.clientX-prev.x)*0.01; group.rotation.x+=(e.clientY-prev.y)*0.01; prev={x:e.clientX, y:e.clientY}; });
+            window.addEventListener('mouseup', () => isDrag=false);
+            element.addEventListener('touchstart', e => { isDrag=true; prev={x:e.touches[0].clientX, y:e.touches[0].clientY}; }, {passive:false});
+            element.addEventListener('touchmove', e => { if(!isDrag)return; e.preventDefault(); group.rotation.y+=(e.touches[0].clientX-prev.x)*0.01; group.rotation.x+=(e.touches[0].clientY-prev.y)*0.01; prev={x:e.touches[0].clientX, y:e.touches[0].clientY}; }, {passive:false});
+            window.addEventListener('touchend', () => isDrag=false);
+        }
+
+        // 初期ロード完了時の処理
+        window.addEventListener('load', () => {
+            updateTranslation(); updateRotation(); updateReflection();
+        });
+    </script>
+</body>
+</html>
+
